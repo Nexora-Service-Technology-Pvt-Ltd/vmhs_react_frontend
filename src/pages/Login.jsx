@@ -1,0 +1,81 @@
+import { useState } from "react";
+import { Icon } from "../components/ui";
+import logo from "../assets/logo.webp";
+
+export default function Login({ onLogin }) {
+    const [userId, setUserId] = useState("");
+    const [password, setPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [error, setError] = useState("");
+
+    function handleSubmit(event) {
+        event.preventDefault(); // stop page reload
+
+        if (userId === "" || password === "") {
+            setError("Please enter both User ID and Password.");
+        } else if (userId === "admin" && password === "1234") {
+            onLogin();
+        } else {
+            setError("Invalid credentials. Use admin / 1234.");
+        }
+    }
+
+    return (
+        <div className="login">
+            <form className="card" onSubmit={handleSubmit} style={{ width: "100%", maxWidth: 420, padding: 30, display: "grid", gap: 14 }}>
+                {/* Logo and title */}
+                <div style={{ textAlign: "center" }}>
+                    <img src={logo} alt="Smart School logo" width="84" height="84" />
+                    <h1 style={{ margin: "6px 0 0" }}>Smart School</h1>
+                    <div className="mu">Smart Attendance Management System</div>
+                </div>
+
+                {/* Admin badge */}
+                <div className="row" style={{ justifyContent: "center", fontWeight: 600 }}>
+                    <Icon name="shield" /> Admin Login
+                </div>
+
+                {/* User ID */}
+                <label>
+                    User ID
+                    <div style={{ position: "relative" }}>
+                        <span style={{ position: "absolute", left: 12, top: 11, color: "var(--mu)", display: "flex" }}>
+                            <Icon name="user" />
+                        </span>
+                        <input
+                            style={{ paddingLeft: 40 }}
+                            value={userId}
+                            onChange={(e) => setUserId(e.target.value)}
+                            placeholder="admin"
+                        />
+                    </div>
+                </label>
+
+                {/* Password */}
+                <label>
+                    Password
+                    <div style={{ position: "relative" }}>
+                        <input
+                            type={showPassword ? "text" : "password"}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="••••"
+                        />
+                        <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            style={{ position: "absolute", right: 8, top: 8, border: 0, background: "none", cursor: "pointer", color: "var(--mu)", display: "flex", padding: 4 }}
+                        >
+                            <Icon name={showPassword ? "eyeoff" : "eye"} />
+                        </button>
+                    </div>
+                </label>
+
+                {error && <div style={{ color: "var(--r)", fontSize: 13 }}>{error}</div>}
+
+                <button className="btn">Login as Admin</button>
+                <div className="mu" style={{ textAlign: "center" }}>Demo: admin / 1234</div>
+            </form>
+        </div>
+    );
+}
