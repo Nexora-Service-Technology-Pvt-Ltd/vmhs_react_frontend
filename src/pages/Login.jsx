@@ -11,9 +11,11 @@ export default function Login({ onLogin }) {
     function handleSubmit(event) {
         event.preventDefault(); // stop page reload
 
-        if (userId === "" || password === "") {
+        const id = userId.trim().toLowerCase();
+
+        if (id === "" || password === "") {
             setError("Please enter both User ID and Password.");
-        } else if (userId === "admin" && password === "1234") {
+        } else if (id === "admin" && password === "1234") {
             onLogin();
         } else {
             setError("Invalid credentials. Use admin / 1234.");
@@ -47,6 +49,7 @@ export default function Login({ onLogin }) {
                             value={userId}
                             onChange={(e) => setUserId(e.target.value)}
                             placeholder="admin"
+                            autoComplete="username"
                         />
                     </div>
                 </label>
@@ -60,9 +63,11 @@ export default function Login({ onLogin }) {
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="••••"
+                            autoComplete="current-password"
                         />
                         <button
                             type="button"
+                            aria-label={showPassword ? "Hide password" : "Show password"}
                             onClick={() => setShowPassword(!showPassword)}
                             style={{ position: "absolute", right: 8, top: 8, border: 0, background: "none", cursor: "pointer", color: "var(--mu)", display: "flex", padding: 4 }}
                         >

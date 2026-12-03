@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { STUDENTS, CLASSES, TODAY, daysAgo, getStatus, getClassSummary } from "../data/students";
+import { memo, useState, useMemo } from "react";
+import { STUDENTS_BY_CLASS, CLASSES, TODAY, daysAgo, weekdayName, getStatus, getClassSummary } from "../data/students";
 import { StatusTag, EmptyBox, ProgressBar, SimpleBars, STATUS_COLORS } from "../components/ui";
 
 // Class & Section wise attendance.
 // startClass = class opened from the dashboard (example "5A")
-export default function ClassAttendance({ attendance, startClass }) {
+function ClassAttendance({ attendance, startClass }) {
     const [date, setDate] = useState(TODAY);
     const [classFilter, setClassFilter] = useState("All"); // "5", "6", "7" or "All"
     const [sectionFilter, setSectionFilter] = useState("All"); // "A", "B" or "All"
@@ -18,76 +18,76 @@ export default function ClassAttendance({ attendance, startClass }) {
     });
 
     // The class whose details are shown below the cards
-    let current = visibleClasses[0];
-    if (visibleClasses.includes(selected)) {
-        current = selected;
-    }
+    const current = visibleClasses.includes(selected) ? selected : visibleClasses[0];
 
-    // The three filter boxes at the top
+    // One summary per visible class for the chosen date
+    const summaries = useMemo(
+        () => visibleClasses.map((className) => ({ className, s: getClassSummary(attendance, className, date) })),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [attendance, date, classFilter, sectionFilter]
+    );
+
+    // Attendance % of the selected class for the last 7 days
+    const weekData = useMemo(function () {
+        if (!current) return [];
+        const data = [];
+        for (let i = 6; i >= 0; i--) {
+            const day = daysAgo(i);
+            data.push({ label: weekdayName(day), value: getClassSummary(attendance, current, day).percent });
+        }
+        return data;
+    }, [attendance, current]);
+
+    // The filter boxes at the top
     const filterBar = (
-        <div className="row">
-            <div className="sp" style={{ minWidth: 220 }}>
-                <h2 style={{ margin: 0 }}>Class &amp; Section Attendance</h2>
-                <div className="mu">Track attendance of every class and section</div>
+        <div className="head" style={{ marginBottom: 0 }}>
+            <div className="sp">
+                <h2>Class &amp; section attendance</h2>
+                <div className="mu">See how every class and section is doing</div>
             </div>
-            <select style={{ maxWidth: 140 }} value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
+            <select className="w-s" aria-label="Class" value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
                 <option value="All">All classes</option>
                 <option value="5">Class 5</option>
                 <option value="6">Class 6</option>
                 <option value="7">Class 7</option>
             </select>
-            <select style={{ maxWidth: 150 }} value={sectionFilter} onChange={(e) => setSectionFilter(e.target.value)}>
+            <select className="w-s" aria-label="Section" value={sectionFilter} onChange={(e) => setSectionFilter(e.target.value)}>
                 <option value="All">All sections</option>
                 <option value="A">Section A</option>
                 <option value="B">Section B</option>
             </select>
-            <input type="date" style={{ maxWidth: 160 }} value={date} max={TODAY} onChange={(e) => setDate(e.target.value || TODAY)} />
+            <input type="date" className="w-s" aria-label="Date" value={date} max={TODAY} onChange={(e) => setDate(!e.target.value || e.target.value > TODAY ? TODAY : e.target.value)} />
         </div>
     );
 
     // Nothing matches the filters
-    if (visibleClasses.length === 0) {
+    if (!current) {
         return (
             <div className="card">
                 {filterBar}
-                <EmptyBox text="No class found for this filter" />
+                <EmptyBox text="No class matches these filters" hint="Choose “All classes” or “All sections” to see more." />
             </div>
         );
     }
 
-    // Attendance % of the selected class for the last 7 days
-    const weekData = [];
-    for (let i = 6; i >= 0; i--) {
-        const day = daysAgo(i);
-        weekData.push({
-            label: new Date(day).toLocaleDateString("en-IN", { weekday: "short" }),
-            value: getClassSummary(attendance, current, day).percent,
-        });
-    }
-
-    const studentsOfClass = STUDENTS.filter((s) => s.cls === current);
-
     return (
         <>
-            <div className="card">
-                {filterBar}
-            </div>
+            <div className="card">{filterBar}</div>
 
             {/* One card for each class-section. Click a card to see its details below */}
             <div className="g4">
-                {visibleClasses.map(function (className) {
-                    const s = getClassSummary(attendance, className, date);
+                {summaries.map(function ({ className, s }) {
                     const numbers = [
-                        { label: "Present", value: s.present },
-                        { label: "Late", value: s.late },
-                        { label: "Absent", value: s.absent },
-                        { label: "Leave", value: s.leave },
+                        { label: "Present", status: "Present", value: s.present },
+                        { label: "Late", status: "Late", value: s.late },
+                        { label: "Absent", status: "Absent", value: s.absent },
+                        { label: "Leave", status: "On Leave", value: s.leave },
                     ];
                     return (
-                        <div
+                        <button
                             key={className}
-                            className="card"
-                            style={{ cursor: "pointer", outline: current === className ? "2px solid var(--pr)" : "none" }}
+                            className="card pick"
+                            aria-pressed={current === className}
                             onClick={() => setSelected(className)}
                         >
                             <div className="row">
@@ -100,14 +100,14 @@ export default function ClassAttendance({ attendance, startClass }) {
                                 {numbers.map(function (n) {
                                     return (
                                         <div key={n.label}>
-                                            <b style={{ fontSize: 18, color: STATUS_COLORS[n.label === "Leave" ? "On Leave" : n.label] }}>{n.value}</b>
+                                            <b style={{ fontSize: 18, color: STATUS_COLORS[n.status] }}>{n.value}</b>
                                             <div className="mu" style={{ fontSize: 11 }}>{n.label}</div>
                                         </div>
                                     );
                                 })}
                             </div>
                             <ProgressBar percent={s.percent} />
-                        </div>
+                        </button>
                     );
                 })}
             </div>
@@ -115,19 +115,19 @@ export default function ClassAttendance({ attendance, startClass }) {
             {/* Details of the selected class */}
             <div className="g2">
                 <div className="card">
-                    <h3 style={{ marginTop: 0 }}>Class {current[0]} – Section {current[1]} · Last 7 days</h3>
+                    <h3 style={{ marginBottom: 12 }}>Class {current[0]} – Section {current[1]} · last 7 days</h3>
                     <SimpleBars data={weekData} />
                 </div>
 
                 <div className="card">
-                    <h3 style={{ marginTop: 0 }}>Students · {date}</h3>
+                    <h3 style={{ marginBottom: 8 }}>Students on {date}</h3>
                     <div className="tw">
                         <table>
                             <thead>
                                 <tr><th>Roll</th><th>Student</th><th>Status</th></tr>
                             </thead>
                             <tbody>
-                                {studentsOfClass.map(function (student) {
+                                {STUDENTS_BY_CLASS[current].map(function (student) {
                                     return (
                                         <tr key={student.id}>
                                             <td>{student.roll}</td>
@@ -144,3 +144,5 @@ export default function ClassAttendance({ attendance, startClass }) {
         </>
     );
 }
+
+export default memo(ClassAttendance);
