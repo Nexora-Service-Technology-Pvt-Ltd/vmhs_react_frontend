@@ -1,3 +1,5 @@
+import { memo, useEffect, useRef } from "react";
+
 // Small reusable pieces used on many pages.
 
 // ----- Icons -----  Use like:  <Icon name="home" />
@@ -104,10 +106,11 @@ const ICON_PATHS = {
             <path d="m21 21-4.3-4.3" />
         </>
     ),
+    x: <path d="M18 6 6 18M6 6l12 12" />,
     logout: <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />,
 };
 
-export function Icon({ name, size = 18 }) {
+export const Icon = memo(function Icon({ name, size = 18 }) {
     return (
         <svg
             width={size}
@@ -119,94 +122,136 @@ export function Icon({ name, size = 18 }) {
             strokeLinecap="round"
             strokeLinejoin="round"
             style={{ flex: "none" }}
+            aria-hidden="true"
+            focusable="false"
         >
             {ICON_PATHS[name]}
         </svg>
     );
-}
+});
 
-// ----- Colors for every status -----
+// ----- Colors for every status (used for charts, dots and boxes) -----
 export const STATUS_COLORS = {
     Present: "var(--g)",
     Absent: "var(--r)",
     Late: "var(--o)",
     "On Leave": "var(--b)",
-    Pending: "#a16207",
+    Pending: "var(--y)",
     Approved: "var(--g)",
     Rejected: "var(--r)",
 };
 
 // Small coloured label, example: <StatusTag status="Present" />
-export function StatusTag({ status }) {
+// The colour comes from CSS ([data-s="..."]) so there is no inline style per tag.
+export const StatusTag = memo(function StatusTag({ status }) {
     return (
-        <span className="tag" style={{ background: STATUS_COLORS[status] }}>
+        <span className="tag" data-s={status}>
             {status}
         </span>
     );
-}
+});
+
+// Round badge with the student's initials
+export const Avatar = memo(function Avatar({ text, size }) {
+    return <span className={size ? "av " + size : "av"}>{text}</span>;
+});
 
 // Card with icon + number, example: Total Students 18
-export function StatCard({ icon, label, value, color }) {
+export const StatCard = memo(function StatCard({ icon, label, value, color }) {
     return (
         <div className="card">
-            <div className="row">
-                <span className="av" style={{ background: color }}>
+            <div className="row" style={{ flexWrap: "nowrap" }}>
+                <span className="ico" style={{ background: color }}>
                     <Icon name={icon} />
                 </span>
                 <div>
                     <div className="mu">{label}</div>
-                    <div style={{ fontSize: 28, fontWeight: 800 }}>{value}</div>
+                    <div className="stat">{value}</div>
                 </div>
             </div>
         </div>
     );
+});
+
+// Colour for an attendance percent: green (85+), orange (75+), red (below 75)
+export function percentColor(percent) {
+    if (percent >= 85) return "var(--g)";
+    if (percent >= 75) return "var(--o)";
+    return "var(--r)";
 }
 
-// Horizontal bar: green (85+), orange (75+), red (below 75)
-export function ProgressBar({ percent }) {
-    let color = "var(--r)";
-    if (percent >= 85) color = "var(--g)";
-    else if (percent >= 75) color = "var(--o)";
-
+// Horizontal bar
+export const ProgressBar = memo(function ProgressBar({ percent }) {
     return (
-        <div style={{ height: 8, background: "var(--bd)", borderRadius: 9, overflow: "hidden" }}>
-            <div style={{ width: percent + "%", height: "100%", background: color }} />
+        <div className="bar" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+            <i style={{ width: percent + "%", background: percentColor(percent) }} />
         </div>
     );
-}
+});
 
 // Simple bar chart. data = [{ label: "Mon", value: 90 }, ...]
-export function SimpleBars({ data }) {
+export const SimpleBars = memo(function SimpleBars({ data }) {
     return (
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 12, height: 190 }}>
-            {data.map(function (item) {
+        <div className="chart" role="img" aria-label={"Attendance percent: " + data.map((d) => d.label + " " + d.value + "%").join(", ")}>
+            {data.map(function (item, index) {
                 return (
-                    <div key={item.label} style={{ flex: 1, textAlign: "center" }}>
+                    <div key={index}>
                         <div style={{ fontSize: 13, fontWeight: 700 }}>{item.value}%</div>
-                        <div
-                            style={{
-                                height: item.value * 1.2,
-                                background: "var(--pr)",
-                                borderRadius: 8,
-                                margin: "4px 0",
-                            }}
-                        />
+                        <div className="col" style={{ height: item.value * 1.2 }} />
                         <div className="mu">{item.label}</div>
                     </div>
                 );
             })}
         </div>
     );
-}
+});
 
 // Shown when a list is empty
-export function EmptyBox({ text }) {
+export function EmptyBox({ text, hint }) {
     return (
         <div className="mu" style={{ textAlign: "center", padding: 30 }}>
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
-                <Icon name="inbox" size={44} />
+                <Icon name="inbox" size={40} />
             </div>
-            {text}
+            <div style={{ fontWeight: 600, color: "var(--tx)" }}>{text}</div>
+            {hint && <div>{hint}</div>}
+        </div>
+    );
+}
+
+// Popup window. Closes with the Escape key or a click on the dark area,
+// keeps keyboard focus inside while open and gives focus back when closed.
+export function Modal({ title, onClose, children }) {
+    const box = useRef(null);
+
+    useEffect(function () {
+        const before = document.activeElement;
+        const first = box.current.querySelector("button, input, select");
+        if (first) first.focus();
+
+        function onKey(e) {
+            if (e.key === "Escape") onClose();
+            if (e.key === "Tab") {
+                const items = box.current.querySelectorAll("button, input, select, a[href]");
+                if (items.length === 0) return;
+                const a = items[0];
+                const z = items[items.length - 1];
+                if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+                else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+            }
+        }
+        document.addEventListener("keydown", onKey);
+        return function () {
+            document.removeEventListener("keydown", onKey);
+            if (before && before.focus) before.focus();
+        };
+    }, [onClose]);
+
+    return (
+        <div className="mod" onClick={onClose}>
+            <div className="card" role="dialog" aria-modal="true" aria-label={title} ref={box} onClick={(e) => e.stopPropagation()}>
+                {children}
+            </div>
         </div>
     );
 }

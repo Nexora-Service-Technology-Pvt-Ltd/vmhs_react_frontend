@@ -3,7 +3,7 @@
 export function loadData(key, defaultValue) {
   try {
     const text = localStorage.getItem(key);
-    if (text) {
+    if (text !== null) {
       return JSON.parse(text);
     }
     return defaultValue;
@@ -16,6 +16,6 @@ export function saveData(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch (error) {
-    // ignore errors
+    // ignore errors (private mode, storage full)
   }
 }
