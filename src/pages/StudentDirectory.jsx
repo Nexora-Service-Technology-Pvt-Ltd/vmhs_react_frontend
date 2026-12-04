@@ -1,9 +1,28 @@
 import { memo, useState, useMemo, useCallback, useDeferredValue } from "react";
 import { STUDENTS, CLASSES, STATUS_LIST, TODAY, getStatus, getInitials } from "../data/students";
 import { StatusTag, EmptyBox, Avatar, Icon, Modal } from "../components/ui";
+import { classLabel } from "../data/master";
+import "../styles/premium.css";
+
+// Students added from the form have no demo attendance, so show "Not marked" until it is saved.
+function statusOf(attendance, student) {
+  if (student.addedOn) {
+    const saved = attendance[TODAY] && attendance[TODAY][student.id];
+    return saved || "Not marked";
+  }
+  return getStatus(attendance, TODAY, student);
+}
+
+// Round photo for students that have one, initials for everyone else
+function StudentFace({ student, size }) {
+  if (student.photos && student.photos[0]) {
+    return <img className={size ? "pm-av " + size : "pm-av"} src={student.photos[0]} alt="" />;
+  }
+  return <Avatar text={getInitials(student.name)} size={size} />;
+}
 
 // List of all students with search, filters and a details popup.
-function StudentDirectory({ attendance }) {
+function StudentDirectory({ attendance, goToPage, extraStudents }) {
   const [search, setSearch] = useState("");
   const [classFilter, setClassFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -11,23 +30,36 @@ function StudentDirectory({ attendance }) {
   const deferredSearch = useDeferredValue(search);
   const closePopup = useCallback(() => setOpenStudent(null), []);
 
+  // Demo students first, then the ones added from the "Add student" form
+  const everyone = useMemo(() => STUDENTS.concat(extraStudents || []), [extraStudents]);
+  const classOptions = useMemo(function () {
+    const list = CLASSES.slice();
+    for (const s of extraStudents || []) if (!list.includes(s.cls)) list.push(s.cls);
+    return list;
+  }, [extraStudents]);
+
   const students = useMemo(function () {
     const q = deferredSearch.trim().toLowerCase();
-    return STUDENTS.filter(function (s) {
+    return everyone.filter(function (s) {
       const classOk = classFilter === "" || s.cls === classFilter;
-      const statusOk = statusFilter === "" || getStatus(attendance, TODAY, s) === statusFilter;
+      const statusOk = statusFilter === "" || statusOf(attendance, s) === statusFilter;
       const searchOk = q === "" || (s.name + " " + s.id).toLowerCase().includes(q);
       return classOk && statusOk && searchOk;
     });
-  }, [attendance, deferredSearch, classFilter, statusFilter]);
+  }, [everyone, attendance, deferredSearch, classFilter, statusFilter]);
 
   return (
     <div className="card">
       <div className="head">
         <div className="sp">
           <h2>Student directory</h2>
-          <div className="mu">{students.length} of {STUDENTS.length} students · status is for today</div>
+          <div className="mu">{students.length} of {everyone.length} students · status is for today</div>
         </div>
+        {goToPage && (
+          <button className="btn pm-cta" onClick={() => goToPage("addStudent")}>
+            <Icon name="userplus" size={16} /> Add student
+          </button>
+        )}
       </div>
 
       <div className="row" style={{ marginBottom: 14 }}>
@@ -37,7 +69,7 @@ function StudentDirectory({ attendance }) {
         </div>
         <select className="w-s" aria-label="Class" value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
           <option value="">All classes</option>
-          {CLASSES.map((c) => <option key={c}>{c}</option>)}
+          {classOptions.map((c) => <option key={c}>{c}</option>)}
         </select>
         <select className="w-s" aria-label="Status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
           <option value="">All status</option>
@@ -61,7 +93,7 @@ function StudentDirectory({ attendance }) {
                   <tr key={s.id}>
                     <td>
                       <div className="row" style={{ flexWrap: "nowrap" }}>
-                        <Avatar text={getInitials(s.name)} size="sm" />
+                        <StudentFace student={s} size="sm" />
                         {s.name}
                       </div>
                     </td>
@@ -69,7 +101,7 @@ function StudentDirectory({ attendance }) {
                     <td>{s.cls}</td>
                     <td>{s.roll}</td>
                     <td>{s.parent}</td>
-                    <td><StatusTag status={getStatus(attendance, TODAY, s)} /></td>
+                    <td><StatusTag status={statusOf(attendance, s)} /></td>
                     <td><button className="btn sm s" aria-label={"View " + s.name} onClick={() => setOpenStudent(s)}>View</button></td>
                   </tr>
                 );
@@ -83,20 +115,29 @@ function StudentDirectory({ attendance }) {
       {openStudent && (
         <Modal title={openStudent.name} onClose={closePopup}>
           <div className="row">
-            <Avatar text={getInitials(openStudent.name)} size="lg" />
+            <StudentFace student={openStudent} size="lg" />
             <div>
               <h3>{openStudent.name}</h3>
               <div className="mu">{openStudent.id}</div>
             </div>
           </div>
           <p style={{ lineHeight: 1.7 }}>
-            Class {openStudent.cls[0]} – Section {openStudent.cls[1]} · Roll {openStudent.roll}
+            {openStudent.className !== undefined
+              ? classLabel(openStudent.className) + " – Section " + openStudent.section
+              : "Class " + openStudent.cls[0] + " – Section " + openStudent.cls[1]} · Roll {openStudent.roll}
             <br />Parent: {openStudent.parent}
             <br />Contact: {openStudent.phone}
+            {openStudent.dob && <><br />Born: {openStudent.dob}{openStudent.gender ? " · " + openStudent.gender : ""}{openStudent.blood ? " · " + openStudent.blood : ""}</>}
+            {openStudent.address && <><br />Address: {[openStudent.address, openStudent.city, openStudent.pin].filter(Boolean).join(", ")}</>}
           </p>
+          {openStudent.photos && (
+            <div className="pm-gallery">
+              {openStudent.photos.filter(Boolean).map((p, i) => <img key={i} src={p} alt={"Photo " + (i + 1) + " of " + openStudent.name} />)}
+            </div>
+          )}
           <div className="row">
             <span className="mu">Today</span>
-            <StatusTag status={getStatus(attendance, TODAY, openStudent)} />
+            <StatusTag status={statusOf(attendance, openStudent)} />
           </div>
           <div style={{ marginTop: 16 }}>
             <button className="btn" onClick={closePopup}>Close</button>

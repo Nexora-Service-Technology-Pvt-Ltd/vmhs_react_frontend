@@ -4,6 +4,7 @@ import { TODAY } from "./data/students";
 import { Icon, Modal } from "./components/ui";
 import logo from "./assets/logo.webp";
 import Login from "./pages/Login";
+import { DEFAULT_MASTER } from "./data/master";
 
 // Pages are loaded only when they are opened, so the first screen loads faster.
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
@@ -14,6 +15,8 @@ const StudentDirectory = lazy(() => import("./pages/StudentDirectory"));
 const LeaveRequests = lazy(() => import("./pages/LeaveRequests"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const Settings = lazy(() => import("./pages/Settings"));
+const ClassMaster = lazy(() => import("./pages/ClassMaster"));
+const AddStudent = lazy(() => import("./pages/AddStudent"));
 
 // Left side menu. Add a new line here to add a new page.
 const MENU = [
@@ -22,6 +25,7 @@ const MENU = [
     { page: "students", icon: "usercheck", label: "Student Wise" },
     { page: "mark", icon: "check", label: "Mark Attendance" },
     { page: "directory", icon: "grad", label: "Student Directory" },
+    { page: "master", icon: "book", label: "Class Master" },
     { page: "leaves", icon: "file", label: "Leave Approvals" },
     { page: "notifications", icon: "bell", label: "Notifications" },
     { page: "settings", icon: "gear", label: "Settings" },
@@ -55,6 +59,8 @@ export default function App() {
     const [message, setMessage] = useState(null); // small popup message
     const [attendance, setAttendance] = useState(() => loadData("attendance", {}));
     const [leaves, setLeaves] = useState(() => loadData("leaves", DEMO_LEAVES));
+    const [classMaster, setClassMaster] = useState(() => loadData("classMaster", DEFAULT_MASTER)); // classes + linked sections
+    const [newStudents, setNewStudents] = useState(() => loadData("newStudents", [])); // students added from the form
     const messageTimer = useRef(null);
 
     // ----- Save data in the browser whenever it changes -----
@@ -74,6 +80,14 @@ export default function App() {
     useEffect(function () {
         saveData("loggedIn", loggedIn);
     }, [loggedIn]);
+
+    useEffect(function () {
+        saveData("classMaster", classMaster);
+    }, [classMaster]);
+
+    useEffect(function () {
+        saveData("newStudents", newStudents);
+    }, [newStudents]);
 
     // Close the mobile menu with the Escape key
     useEffect(function () {
@@ -100,6 +114,23 @@ export default function App() {
     }, []);
 
     useEffect(() => () => clearTimeout(messageTimer.current), []);
+
+    // Save a new student. Photos make the data large, so check that the browser can really store it.
+    const addStudent = useCallback(
+        function (student) {
+            const next = newStudents.concat(student);
+            try {
+                localStorage.setItem("newStudents", JSON.stringify(next));
+            } catch (error) {
+                showMessage("Browser storage is full. Remove a student or use smaller photos.", true);
+                return false;
+            }
+            setNewStudents(next);
+            showMessage(student.name + " added (" + student.id + ")");
+            return true;
+        },
+        [newStudents, showMessage]
+    );
 
     const closeLogout = useCallback(() => setShowLogout(false), []);
     const handleLogin = useCallback(function () {
@@ -130,7 +161,11 @@ export default function App() {
     } else if (page === "mark") {
         content = <Attendance attendance={attendance} setAttendance={setAttendance} showMessage={showMessage} />;
     } else if (page === "directory") {
-        content = <StudentDirectory attendance={attendance} />;
+        content = <StudentDirectory attendance={attendance} goToPage={goToPage} extraStudents={newStudents} />;
+    } else if (page === "master") {
+        content = <ClassMaster master={classMaster} setMaster={setClassMaster} extraStudents={newStudents} showMessage={showMessage} />;
+    } else if (page === "addStudent") {
+        content = <AddStudent master={classMaster} extraStudents={newStudents} onSave={addStudent} goToPage={goToPage} showMessage={showMessage} />;
     } else if (page === "leaves") {
         content = <LeaveRequests leaves={leaves} setLeaves={setLeaves} showMessage={showMessage} />;
     } else if (page === "notifications") {
@@ -140,6 +175,7 @@ export default function App() {
     }
 
     const current = MENU.find((item) => item.page === page);
+    const pageTitle = current ? current.label : page === "addStudent" ? "Add Student" : "Smart School";
 
     return (
         <div className="app">
@@ -152,11 +188,13 @@ export default function App() {
 
                 <nav>
                     {MENU.map(function (item) {
+                        // "Add Student" belongs to the Student Directory menu item
+                        const isOn = page === item.page || (page === "addStudent" && item.page === "directory");
                         return (
                             <button
                                 key={item.page}
-                                className={page === item.page ? "nv on" : "nv"}
-                                aria-current={page === item.page ? "page" : undefined}
+                                className={isOn ? "nv on" : "nv"}
+                                aria-current={isOn ? "page" : undefined}
                                 onClick={() => goToPage(item.page)}
                             >
                                 <Icon name={item.icon} />
@@ -176,7 +214,7 @@ export default function App() {
                         <Icon name={menuOpen ? "x" : "menu"} />
                     </button>
                     <div className="sp">
-                        <h1>{current ? current.label : "Smart School"}</h1>
+                        <h1>{pageTitle}</h1>
                         <div className="mu hide-m">Smart Public School · Admin</div>
                     </div>
                     <button
