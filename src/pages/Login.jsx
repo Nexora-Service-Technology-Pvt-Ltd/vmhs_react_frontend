@@ -11,11 +11,11 @@ export default function Login({ onLogin }) {
     function handleSubmit(event) {
         event.preventDefault(); // stop page reload
 
-        const id = userId.trim().toLowerCase();
+        const normalizedUserId = userId.trim().toLowerCase();
 
-        if (id === "" || password === "") {
+        if (normalizedUserId === "" || password === "") {
             setError("Please enter both User ID and Password.");
-        } else if (id === "admin" && password === "1234") {
+        } else if (normalizedUserId === "admin" && password === "1234") {
             onLogin();
         } else {
             setError("Invalid credentials. Use admin / 1234.");
@@ -23,17 +23,17 @@ export default function Login({ onLogin }) {
     }
 
     return (
-        <div className="login">
+        <div className="login-page">
             <form className="card" onSubmit={handleSubmit} style={{ width: "100%", maxWidth: 420, padding: 30, display: "grid", gap: 14 }}>
                 {/* Logo and title */}
                 <div style={{ textAlign: "center" }}>
                     <img src={logo} alt="Smart School logo" width="84" height="84" />
                     <h1 style={{ margin: "6px 0 0" }}>Smart School</h1>
-                    <div className="mu">Smart Attendance Management System</div>
+                    <div className="text-muted">Smart Attendance Management System</div>
                 </div>
 
                 {/* Admin badge */}
-                <div className="row" style={{ justifyContent: "center", fontWeight: 600 }}>
+                <div className="flex-row" style={{ justifyContent: "center", fontWeight: 600 }}>
                     <Icon name="shield" /> Admin Login
                 </div>
 
@@ -47,7 +47,7 @@ export default function Login({ onLogin }) {
                         <input
                             style={{ paddingLeft: 40 }}
                             value={userId}
-                            onChange={(e) => setUserId(e.target.value)}
+                            onChange={(event) => setUserId(event.target.value)}
                             placeholder="admin"
                             autoComplete="username"
                         />
@@ -61,7 +61,7 @@ export default function Login({ onLogin }) {
                         <input
                             type={showPassword ? "text" : "password"}
                             value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            onChange={(event) => setPassword(event.target.value)}
                             placeholder="••••"
                             autoComplete="current-password"
                         />
@@ -71,7 +71,7 @@ export default function Login({ onLogin }) {
                             onClick={() => setShowPassword(!showPassword)}
                             style={{ position: "absolute", right: 8, top: 8, border: 0, background: "none", cursor: "pointer", color: "var(--mu)", display: "flex", padding: 4 }}
                         >
-                            <Icon name={showPassword ? "eyeoff" : "eye"} />
+                            <Icon name={showPassword ? "eyeOff" : "eye"} />
                         </button>
                     </div>
                 </label>
@@ -79,7 +79,7 @@ export default function Login({ onLogin }) {
                 {error && <div style={{ color: "var(--r)", fontSize: 13 }}>{error}</div>}
 
                 <button className="btn">Login as Admin</button>
-                <div className="mu" style={{ textAlign: "center" }}>Demo: admin / 1234</div>
+                <div className="text-muted" style={{ textAlign: "center" }}>Demo: admin / 1234</div>
             </form>
         </div>
     );
