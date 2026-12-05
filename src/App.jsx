@@ -22,7 +22,6 @@ const MENU = [
     { page: "students", icon: "usercheck", label: "Student Wise" },
     { page: "mark", icon: "check", label: "Mark Attendance" },
     { page: "directory", icon: "grad", label: "Student Directory" },
-    { page: "leaves", icon: "file", label: "Leave Approvals" },
     { page: "notifications", icon: "bell", label: "Notifications" },
     { page: "settings", icon: "gear", label: "Settings" },
 ];
@@ -78,8 +77,8 @@ export default function App() {
     // Close the mobile menu with the Escape key
     useEffect(function () {
         if (!menuOpen) return;
-        function onKey(e) {
-            if (e.key === "Escape") setMenuOpen(false);
+        function onKey(event) {
+            if (event.key === "Escape") setMenuOpen(false);
         }
         document.addEventListener("keydown", onKey);
         return () => document.removeEventListener("keydown", onKey);
