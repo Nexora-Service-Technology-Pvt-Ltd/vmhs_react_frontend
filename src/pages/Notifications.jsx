@@ -1,40 +1,40 @@
 import { memo, useMemo } from "react";
-import { CLASSES, TODAY, isClassSaved } from "../data/students";
-import { Icon, EmptyBox } from "../components/ui";
+import { CLASS_SECTIONS, TODAY, isClassAttendanceSaved } from "../data/students";
+import { Icon, EmptyState } from "../components/ui";
 
 // List of messages for the admin. Pending leave requests and classes without attendance come first.
-function Notifications({ leaves, attendance }) {
-    const messages = useMemo(function () {
-        const list = [];
+function Notifications({ leaveRequests, attendance }) {
+    const notificationMessages = useMemo(function () {
+        const messages = [];
 
-        for (const leave of leaves) {
+        for (const leave of leaveRequests) {
             if (leave.status === "Pending") {
-                list.push(leave.student + " (Class " + leave.cls + ") requested leave on " + leave.from + ".");
+                messages.push(leave.student + " (Class " + leave.cls + ") requested leave on " + leave.from + ".");
             }
         }
         // The old version always said "Class 6B is pending" even after it was saved.
-        for (const className of CLASSES) {
-            if (!isClassSaved(attendance, className, TODAY)) {
-                list.push("Attendance for Class " + className[0] + " – Section " + className[1] + " is not saved yet today.");
+        for (const classSection of CLASS_SECTIONS) {
+            if (!isClassAttendanceSaved(attendance, classSection, TODAY)) {
+                messages.push("Attendance for Class " + classSection[0] + " – Section " + classSection[1] + " is not saved yet today.");
             }
         }
-        list.push("Staff meeting at 3:30 PM.");
-        list.push("Half-Yearly Exams begin 20 Dec.");
-        return list;
-    }, [leaves, attendance]);
+        messages.push("Staff meeting at 3:30 PM.");
+        messages.push("Half-Yearly Exams begin 20 Dec.");
+        return messages;
+    }, [leaveRequests, attendance]);
 
     return (
         <div className="card">
-            <div className="head">
-                <div className="sp">
+            <div className="section-header">
+                <div className="flex-grow">
                     <h2>Notifications</h2>
-                    <div className="mu">{messages.length} updates</div>
+                    <div className="text-muted">{notificationMessages.length} updates</div>
                 </div>
             </div>
-            {messages.length === 0 && <EmptyBox text="You are all caught up" />}
-            {messages.map(function (text, index) {
+            {notificationMessages.length === 0 && <EmptyState title="You are all caught up" />}
+            {notificationMessages.map(function (text, index) {
                 return (
-                    <div key={index} className="row" style={{ padding: "11px 0", borderTop: "1px solid var(--bd)", flexWrap: "nowrap", alignItems: "flex-start" }}>
+                    <div key={index} className="flex-row" style={{ padding: "11px 0", borderTop: "1px solid var(--bd)", flexWrap: "nowrap", alignItems: "flex-start" }}>
                         <span style={{ color: "var(--pr)", display: "flex", marginTop: 1 }}><Icon name="bell" /></span>
                         <span>{text}</span>
                     </div>
