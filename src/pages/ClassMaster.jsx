@@ -1,137 +1,156 @@
 import { memo, useState, useMemo, useCallback } from "react";
-import "../styles/premium.css";
-import { STUDENTS } from "../data/students";
-import { classLabel, classBadge, cleanName, studentClass, studentSection } from "../data/master";
-import { Icon, Modal, EmptyBox } from "../components/ui";
+import "../styles/student-forms.css";
+import { DEMO_STUDENTS } from "../data/students";
+import { getClassLabel, getClassBadgeText, normalizeWhitespace, getStudentClassName, getStudentSectionName } from "../data/classMaster";
+import { Icon, Modal, EmptyState } from "../components/ui";
 
 // Class & Section master.
 // 1) Create classes   2) Create sections   3) Link the sections each class really has.
-function ClassMaster({ master, setMaster, extraStudents, showMessage }) {
-  const [className, setClassName] = useState("");
-  const [sectionName, setSectionName] = useState("");
-  const [toDelete, setToDelete] = useState(null); // class waiting for delete confirmation
-  const closeDelete = useCallback(() => setToDelete(null), []);
+//
+// classMaster looks like:
+//   { sections: ["A", "B"], classes: [{ id: "c5", name: "5", sections: ["A"] }, ...] }
+function ClassMaster({ classMaster, setClassMaster, addedStudents, showToast }) {
+  const [newClassName, setNewClassName] = useState("");
+  const [newSectionName, setNewSectionName] = useState("");
+  const [classPendingDelete, setClassPendingDelete] = useState(null); // class waiting for delete confirmation
+  const cancelDelete = useCallback(() => setClassPendingDelete(null), []);
 
   // How many students are in each class and in each class-section
-  const counts = useMemo(
+  const studentCounts = useMemo(
     function () {
-      const byClass = {};
-      const bySection = {};
-      for (const s of STUDENTS.concat(extraStudents)) {
-        const c = studentClass(s);
-        const key = c + "|" + studentSection(s);
-        byClass[c] = (byClass[c] || 0) + 1;
-        bySection[key] = (bySection[key] || 0) + 1;
+      const byClassName = {};
+      const byClassAndSection = {}; // key looks like "5|A"
+      for (const student of DEMO_STUDENTS.concat(addedStudents)) {
+        const className = getStudentClassName(student);
+        const classAndSectionKey = className + "|" + getStudentSectionName(student);
+        byClassName[className] = (byClassName[className] || 0) + 1;
+        byClassAndSection[classAndSectionKey] = (byClassAndSection[classAndSectionKey] || 0) + 1;
       }
-      return { byClass: byClass, bySection: bySection };
+      return { byClassName: byClassName, byClassAndSection: byClassAndSection };
     },
-    [extraStudents]
+    [addedStudents]
   );
 
-  const totalLinks = master.classes.reduce((sum, c) => sum + c.sections.length, 0);
+  const totalSectionLinks = classMaster.classes.reduce((total, schoolClass) => total + schoolClass.sections.length, 0);
 
   // ----- Classes -----
-  function addClass(e) {
-    e.preventDefault();
-    const name = cleanName(className).replace(/^class\s+/i, ""); // "Class 8" -> "8"
-    if (!name) return showMessage("Type a class name first, for example 8 or Nursery.", true);
-    if (name.length > 20) return showMessage("Class name can be up to 20 characters.", true);
-    if (master.classes.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
-      return showMessage(classLabel(name) + " already exists.", true);
+  function addClass(event) {
+    event.preventDefault();
+    const className = normalizeWhitespace(newClassName).replace(/^class\s+/i, ""); // "Class 8" -> "8"
+    if (!className) return showToast("Type a class name first, for example 8 or Nursery.", true);
+    if (className.length > 20) return showToast("Class name can be up to 20 characters.", true);
+    if (classMaster.classes.some((schoolClass) => schoolClass.name.toLowerCase() === className.toLowerCase())) {
+      return showToast(getClassLabel(className) + " already exists.", true);
     }
-    setMaster((m) => ({ ...m, classes: [...m.classes, { id: "c" + Date.now(), name: name, sections: [] }] }));
-    setClassName("");
-    showMessage(classLabel(name) + " added. Link its sections below.");
+    setClassMaster((previousMaster) => ({
+      ...previousMaster,
+      classes: [...previousMaster.classes, { id: "c" + Date.now(), name: className, sections: [] }],
+    }));
+    setNewClassName("");
+    showToast(getClassLabel(className) + " added. Link its sections below.");
   }
 
-  function askDelete(c) {
-    const n = counts.byClass[c.name] || 0;
-    if (n > 0) return showMessage(classLabel(c.name) + " has " + n + " students. Move them before deleting it.", true);
-    setToDelete(c);
+  // Ask for confirmation before deleting. A class that still has students cannot be deleted.
+  function requestDeleteClass(schoolClass) {
+    const studentCount = studentCounts.byClassName[schoolClass.name] || 0;
+    if (studentCount > 0) {
+      return showToast(getClassLabel(schoolClass.name) + " has " + studentCount + " students. Move them before deleting it.", true);
+    }
+    setClassPendingDelete(schoolClass);
   }
 
-  function confirmDelete() {
-    const c = toDelete;
-    setMaster((m) => ({ ...m, classes: m.classes.filter((x) => x.id !== c.id) }));
-    setToDelete(null);
-    showMessage(classLabel(c.name) + " deleted.");
+  function confirmDeleteClass() {
+    const deletedClass = classPendingDelete;
+    setClassMaster((previousMaster) => ({
+      ...previousMaster,
+      classes: previousMaster.classes.filter((schoolClass) => schoolClass.id !== deletedClass.id),
+    }));
+    setClassPendingDelete(null);
+    showToast(getClassLabel(deletedClass.name) + " deleted.");
   }
 
   // ----- Sections -----
-  function addSection(e) {
-    e.preventDefault();
-    const name = cleanName(sectionName).replace(/^section\s+/i, "").replace(/\s/g, "").toUpperCase();
-    if (!name) return showMessage("Type a section name first, for example C.", true);
-    if (name.length > 8) return showMessage("Section name can be up to 8 characters.", true);
-    if (master.sections.includes(name)) return showMessage("Section " + name + " already exists.", true);
-    setMaster((m) => ({ ...m, sections: [...m.sections, name] }));
-    setSectionName("");
-    showMessage("Section " + name + " added. Link it to a class below.");
+  function addSection(event) {
+    event.preventDefault();
+    const sectionName = normalizeWhitespace(newSectionName).replace(/^section\s+/i, "").replace(/\s/g, "").toUpperCase();
+    if (!sectionName) return showToast("Type a section name first, for example C.", true);
+    if (sectionName.length > 8) return showToast("Section name can be up to 8 characters.", true);
+    if (classMaster.sections.includes(sectionName)) return showToast("Section " + sectionName + " already exists.", true);
+    setClassMaster((previousMaster) => ({ ...previousMaster, sections: [...previousMaster.sections, sectionName] }));
+    setNewSectionName("");
+    showToast("Section " + sectionName + " added. Link it to a class below.");
   }
 
-  function removeSection(name) {
-    const used = master.classes.filter((c) => c.sections.includes(name));
-    if (used.length > 0) return showMessage("Section " + name + " is linked to " + used.length + " class" + (used.length > 1 ? "es" : "") + ". Unlink it first.", true);
-    setMaster((m) => ({ ...m, sections: m.sections.filter((s) => s !== name) }));
+  // Delete a section from the shared pool. Not allowed while a class still uses it.
+  function deleteSection(sectionName) {
+    const classesUsingSection = classMaster.classes.filter((schoolClass) => schoolClass.sections.includes(sectionName));
+    if (classesUsingSection.length > 0) {
+      const classCount = classesUsingSection.length;
+      return showToast("Section " + sectionName + " is linked to " + classCount + " class" + (classCount > 1 ? "es" : "") + ". Unlink it first.", true);
+    }
+    setClassMaster((previousMaster) => ({ ...previousMaster, sections: previousMaster.sections.filter((section) => section !== sectionName) }));
   }
 
   // ----- Link / unlink a section on a class -----
-  function toggleLink(c, section) {
-    const linked = c.sections.includes(section);
-    const n = counts.bySection[c.name + "|" + section] || 0;
-    if (linked && n > 0) {
-      return showMessage(n + " students are in " + classLabel(c.name) + " – " + section + ". Move them before unlinking.", true);
+  function toggleSectionLink(schoolClass, sectionName) {
+    const isLinked = schoolClass.sections.includes(sectionName);
+    const studentCount = studentCounts.byClassAndSection[schoolClass.name + "|" + sectionName] || 0;
+    if (isLinked && studentCount > 0) {
+      return showToast(studentCount + " students are in " + getClassLabel(schoolClass.name) + " – " + sectionName + ". Move them before unlinking.", true);
     }
-    setMaster((m) => ({
-      ...m,
-      classes: m.classes.map(function (x) {
-        if (x.id !== c.id) return x;
+    setClassMaster((previousMaster) => ({
+      ...previousMaster,
+      classes: previousMaster.classes.map(function (otherClass) {
+        if (otherClass.id !== schoolClass.id) return otherClass;
         // keep the same order as the section list
-        return { ...x, sections: m.sections.filter((s) => (s === section ? !linked : x.sections.includes(s))) };
+        return {
+          ...otherClass,
+          sections: previousMaster.sections.filter((section) => (section === sectionName ? !isLinked : otherClass.sections.includes(section))),
+        };
       }),
     }));
   }
 
   return (
     <>
-      <div className="pm-hero">
-        <div className="pm-hero-row">
+      <div className="page-hero">
+        <div className="page-hero__row">
           <div>
             <h2>Class &amp; section master</h2>
             <p>Create your classes and sections once, then link the sections each class has. The Add Student form uses these.</p>
           </div>
-          <div className="pm-stats">
-            <div className="pm-stat"><b>{master.classes.length}</b><span>Classes</span></div>
-            <div className="pm-stat"><b>{master.sections.length}</b><span>Sections</span></div>
-            <div className="pm-stat"><b>{totalLinks}</b><span>Class-section links</span></div>
+          <div className="hero-stats">
+            <div className="hero-stat"><b>{classMaster.classes.length}</b><span>Classes</span></div>
+            <div className="hero-stat"><b>{classMaster.sections.length}</b><span>Sections</span></div>
+            <div className="hero-stat"><b>{totalSectionLinks}</b><span>Class-section links</span></div>
           </div>
         </div>
       </div>
 
-      <div className="pm-adders">
-        <section className="card pm-add" aria-labelledby="add-class-h">
-          <h3 id="add-class-h">Add a class</h3>
-          <div className="mu">Type a number (8) or a name (Nursery, LKG).</div>
+      <div className="add-forms-grid">
+        <section className="card add-form-card" aria-labelledby="add-class-heading">
+          <h3 id="add-class-heading">Add a class</h3>
+          <div className="text-muted">Type a number (8) or a name (Nursery, LKG).</div>
           <form onSubmit={addClass}>
-            <input aria-label="Class name" placeholder="Class name" maxLength={20} value={className} onChange={(e) => setClassName(e.target.value)} />
-            <button className="btn pm-cta"><Icon name="plus" size={16} /> Add class</button>
+            <input aria-label="Class name" placeholder="Class name" maxLength={20} value={newClassName} onChange={(event) => setNewClassName(event.target.value)} />
+            <button className="btn btn--gradient"><Icon name="plus" size={16} /> Add class</button>
           </form>
         </section>
 
-        <section className="card pm-add" aria-labelledby="add-sec-h">
-          <h3 id="add-sec-h">Add a section</h3>
-          <div className="mu">Sections are shared, so you can link A to many classes.</div>
+        <section className="card add-form-card" aria-labelledby="add-section-heading">
+          <h3 id="add-section-heading">Add a section</h3>
+          <div className="text-muted">Sections are shared, so you can link A to many classes.</div>
           <form onSubmit={addSection}>
-            <input aria-label="Section name" placeholder="Section name" maxLength={8} value={sectionName} onChange={(e) => setSectionName(e.target.value)} />
-            <button className="btn pm-cta"><Icon name="plus" size={16} /> Add section</button>
+            <input aria-label="Section name" placeholder="Section name" maxLength={8} value={newSectionName} onChange={(event) => setNewSectionName(event.target.value)} />
+            <button className="btn btn--gradient"><Icon name="plus" size={16} /> Add section</button>
           </form>
-          <div className="pm-pool" aria-label="All sections">
-            {master.sections.length === 0 && <span className="mu">No sections yet.</span>}
-            {master.sections.map((s) => (
-              <span className="pm-pill" key={s}>
-                Section {s}
-                <button type="button" aria-label={"Delete section " + s} onClick={() => removeSection(s)}>
-                  <Icon name="x" size={14} />
+          <div className="section-pill-list" aria-label="All sections">
+            {classMaster.sections.length === 0 && <span className="text-muted">No sections yet.</span>}
+            {classMaster.sections.map((section) => (
+              <span className="section-pill" key={section}>
+                Section {section}
+                <button type="button" aria-label={"Delete section " + section} onClick={() => deleteSection(section)}>
+                  <Icon name="close" size={14} />
                 </button>
               </span>
             ))}
@@ -139,39 +158,39 @@ function ClassMaster({ master, setMaster, extraStudents, showMessage }) {
         </section>
       </div>
 
-      {master.classes.length === 0 && (
+      {classMaster.classes.length === 0 && (
         <div className="card">
-          <EmptyBox text="No classes yet" hint="Add your first class above, then link its sections." />
+          <EmptyState title="No classes yet" hint="Add your first class above, then link its sections." />
         </div>
       )}
 
-      <div className="pm-classes">
-        {master.classes.map(function (c) {
-          const students = counts.byClass[c.name] || 0;
+      <div className="class-grid">
+        {classMaster.classes.map(function (schoolClass) {
+          const studentCount = studentCounts.byClassName[schoolClass.name] || 0;
           return (
-            <section className="card pm-class" key={c.id} aria-label={classLabel(c.name)}>
-              <div className="pm-class-head">
-                <span className="pm-num" aria-hidden="true">{classBadge(c.name)}</span>
-                <div className="sp">
-                  <h3>{classLabel(c.name)}</h3>
-                  <div className="mu">
-                    {c.sections.length === 0 ? "No sections linked" : c.sections.length + (c.sections.length === 1 ? " section" : " sections")} · {students} {students === 1 ? "student" : "students"}
+            <section className="card class-card" key={schoolClass.id} aria-label={getClassLabel(schoolClass.name)}>
+              <div className="class-card__header">
+                <span className="class-badge" aria-hidden="true">{getClassBadgeText(schoolClass.name)}</span>
+                <div className="flex-grow">
+                  <h3>{getClassLabel(schoolClass.name)}</h3>
+                  <div className="text-muted">
+                    {schoolClass.sections.length === 0 ? "No sections linked" : schoolClass.sections.length + (schoolClass.sections.length === 1 ? " section" : " sections")} · {studentCount} {studentCount === 1 ? "student" : "students"}
                   </div>
                 </div>
               </div>
 
               <div>
-                <div className="mu" id={"sec-" + c.id} style={{ marginBottom: 8 }}>Tap a section to link or unlink it</div>
-                {master.sections.length === 0 ? (
-                  <div className="mu">Create a section above to link it here.</div>
+                <div className="text-muted" id={"sections-label-" + schoolClass.id} style={{ marginBottom: 8 }}>Tap a section to link or unlink it</div>
+                {classMaster.sections.length === 0 ? (
+                  <div className="text-muted">Create a section above to link it here.</div>
                 ) : (
-                  <div className="pm-chips" role="group" aria-labelledby={"sec-" + c.id}>
-                    {master.sections.map(function (s) {
-                      const on = c.sections.includes(s);
+                  <div className="section-chip-list" role="group" aria-labelledby={"sections-label-" + schoolClass.id}>
+                    {classMaster.sections.map(function (section) {
+                      const isLinked = schoolClass.sections.includes(section);
                       return (
-                        <button key={s} type="button" className="pm-chip" aria-pressed={on} onClick={() => toggleLink(c, s)}>
-                          {on && <Icon name="tick" size={14} />}
-                          Section {s}
+                        <button key={section} type="button" className="section-chip" aria-pressed={isLinked} onClick={() => toggleSectionLink(schoolClass, section)}>
+                          {isLinked && <Icon name="checkMark" size={14} />}
+                          Section {section}
                         </button>
                       );
                     })}
@@ -179,11 +198,11 @@ function ClassMaster({ master, setMaster, extraStudents, showMessage }) {
                 )}
               </div>
 
-              <div className="pm-foot">
-                <span className="mu sp">
-                  {c.sections.length > 0 ? c.sections.map((s) => c.name + "-" + s).join(", ") : "Link at least one section to enrol students"}
+              <div className="class-card__footer">
+                <span className="text-muted flex-grow">
+                  {schoolClass.sections.length > 0 ? schoolClass.sections.map((section) => schoolClass.name + "-" + section).join(", ") : "Link at least one section to enrol students"}
                 </span>
-                <button type="button" className="pm-trash" aria-label={"Delete " + classLabel(c.name)} onClick={() => askDelete(c)}>
+                <button type="button" className="delete-icon-button" aria-label={"Delete " + getClassLabel(schoolClass.name)} onClick={() => requestDeleteClass(schoolClass)}>
                   <Icon name="trash" size={16} />
                 </button>
               </div>
@@ -192,13 +211,13 @@ function ClassMaster({ master, setMaster, extraStudents, showMessage }) {
         })}
       </div>
 
-      {toDelete && (
-        <Modal title="Delete class" onClose={closeDelete}>
-          <h3>Delete {classLabel(toDelete.name)}?</h3>
-          <p className="mu">Its section links will be removed. This class has no students, so nothing else changes.</p>
-          <div className="row">
-            <button className="btn red sp" onClick={confirmDelete}>Delete class</button>
-            <button className="btn s sp" onClick={closeDelete}>Keep it</button>
+      {classPendingDelete && (
+        <Modal title="Delete class" onClose={cancelDelete}>
+          <h3>Delete {getClassLabel(classPendingDelete.name)}?</h3>
+          <p className="text-muted">Its section links will be removed. This class has no students, so nothing else changes.</p>
+          <div className="flex-row">
+            <button className="btn btn--danger flex-grow" onClick={confirmDeleteClass}>Delete class</button>
+            <button className="btn btn--secondary flex-grow" onClick={cancelDelete}>Keep it</button>
           </div>
         </Modal>
       )}

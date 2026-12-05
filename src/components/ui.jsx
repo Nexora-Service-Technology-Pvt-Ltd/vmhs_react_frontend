@@ -22,7 +22,7 @@ const ICON_PATHS = {
             <circle cx="12" cy="12" r="3" />
         </>
     ),
-    eyeoff: (
+    eyeOff: (
         <>
             <path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22" />
             <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
@@ -41,20 +41,20 @@ const ICON_PATHS = {
             <path d="m2 12 10 5 10-5" />
         </>
     ),
-    usercheck: (
+    userCheck: (
         <>
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
             <circle cx="9" cy="7" r="4" />
             <path d="m16 11 2 2 4-4" />
         </>
     ),
-    grad: (
+    graduationCap: (
         <>
             <path d="M22 10 12 5 2 10l10 5z" />
             <path d="M6 12v5c3 3 9 3 12 0v-5" />
         </>
     ),
-    file: (
+    document: (
         <>
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
             <path d="M14 2v6h6M8 13h8M8 17h8" />
@@ -66,20 +66,20 @@ const ICON_PATHS = {
             <path d="M13.7 21a2 2 0 0 1-3.4 0" />
         </>
     ),
-    gear: <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />,
-    check: (
+    sliders: <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />,
+    checkCircle: (
         <>
             <circle cx="12" cy="12" r="10" />
             <path d="m9 12 2 2 4-4" />
         </>
     ),
-    xcircle: (
+    crossCircle: (
         <>
             <circle cx="12" cy="12" r="10" />
             <path d="m15 9-6 6M9 9l6 6" />
         </>
     ),
-    trend: (
+    trendUp: (
         <>
             <path d="m22 7-8.5 8.5-5-5L2 17" />
             <path d="M16 7h6v6" />
@@ -106,12 +106,12 @@ const ICON_PATHS = {
             <path d="m21 21-4.3-4.3" />
         </>
     ),
-    x: <path d="M18 6 6 18M6 6l12 12" />,
+    close: <path d="M18 6 6 18M6 6l12 12" />,
     logout: <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />,
     plus: <path d="M12 5v14M5 12h14" />,
-    tick: <path d="m5 12 5 5L20 7" />,
+    checkMark: <path d="m5 12 5 5L20 7" />,
     trash: <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" />,
-    arrowleft: <path d="M19 12H5M12 19l-7-7 7-7" />,
+    arrowLeft: <path d="M19 12H5M12 19l-7-7 7-7" />,
     camera: (
         <>
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
@@ -125,7 +125,7 @@ const ICON_PATHS = {
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
         </>
     ),
-    userplus: (
+    userPlus: (
         <>
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
             <circle cx="9" cy="7" r="4" />
@@ -139,7 +139,7 @@ const ICON_PATHS = {
             <path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" />
         </>
     ),
-    pin: (
+    mapPin: (
         <>
             <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z" />
             <circle cx="12" cy="10" r="3" />
@@ -180,31 +180,31 @@ export const STATUS_COLORS = {
 };
 
 // Small coloured label, example: <StatusTag status="Present" />
-// The colour comes from CSS ([data-s="..."]) so there is no inline style per tag.
+// The colour comes from CSS ([data-status="..."]) so there is no inline style per tag.
 export const StatusTag = memo(function StatusTag({ status }) {
     return (
-        <span className="tag" data-s={status}>
+        <span className="status-tag" data-status={status}>
             {status}
         </span>
     );
 });
 
-// Round badge with the student's initials
-export const Avatar = memo(function Avatar({ text, size }) {
-    return <span className={size ? "av " + size : "av"}>{text}</span>;
+// Round badge with the student's initials. size = "small" | "large" (default size if omitted)
+export const Avatar = memo(function Avatar({ initials, size }) {
+    return <span className={size ? "avatar avatar--" + size : "avatar"}>{initials}</span>;
 });
 
 // Card with icon + number, example: Total Students 18
-export const StatCard = memo(function StatCard({ icon, label, value, color }) {
+export const StatCard = memo(function StatCard({ icon, label, value, iconColor }) {
     return (
         <div className="card">
-            <div className="row" style={{ flexWrap: "nowrap" }}>
-                <span className="ico" style={{ background: color }}>
+            <div className="flex-row" style={{ flexWrap: "nowrap" }}>
+                <span className="icon-badge" style={{ background: iconColor }}>
                     <Icon name={icon} />
                 </span>
                 <div>
-                    <div className="mu">{label}</div>
-                    <div className="stat">{value}</div>
+                    <div className="text-muted">{label}</div>
+                    <div className="stat-value">{value}</div>
                 </div>
             </div>
         </div>
@@ -212,31 +212,31 @@ export const StatCard = memo(function StatCard({ icon, label, value, color }) {
 });
 
 // Colour for an attendance percent: green (85+), orange (75+), red (below 75)
-export function percentColor(percent) {
+export function getPercentColor(percent) {
     if (percent >= 85) return "var(--g)";
     if (percent >= 75) return "var(--o)";
     return "var(--r)";
 }
 
-// Horizontal bar
+// Horizontal progress bar (0 to 100)
 export const ProgressBar = memo(function ProgressBar({ percent }) {
     return (
-        <div className="bar" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-            <i style={{ width: percent + "%", background: percentColor(percent) }} />
+        <div className="progress-bar" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+            <i className="progress-bar-fill" style={{ width: percent + "%", background: getPercentColor(percent) }} />
         </div>
     );
 });
 
 // Simple bar chart. data = [{ label: "Mon", value: 90 }, ...]
-export const SimpleBars = memo(function SimpleBars({ data }) {
+export const AttendanceBarChart = memo(function AttendanceBarChart({ data }) {
     return (
-        <div className="chart" role="img" aria-label={"Attendance percent: " + data.map((d) => d.label + " " + d.value + "%").join(", ")}>
+        <div className="bar-chart" role="img" aria-label={"Attendance percent: " + data.map((item) => item.label + " " + item.value + "%").join(", ")}>
             {data.map(function (item, index) {
                 return (
-                    <div key={index}>
+                    <div key={index} className="bar-chart-item">
                         <div style={{ fontSize: 13, fontWeight: 700 }}>{item.value}%</div>
-                        <div className="col" style={{ height: item.value * 1.2 }} />
-                        <div className="mu">{item.label}</div>
+                        <div className="bar-chart-column" style={{ height: item.value * 1.2 }} />
+                        <div className="text-muted">{item.label}</div>
                     </div>
                 );
             })}
@@ -245,13 +245,13 @@ export const SimpleBars = memo(function SimpleBars({ data }) {
 });
 
 // Shown when a list is empty
-export function EmptyBox({ text, hint }) {
+export function EmptyState({ title, hint }) {
     return (
-        <div className="mu" style={{ textAlign: "center", padding: 30 }}>
+        <div className="text-muted" style={{ textAlign: "center", padding: 30 }}>
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
                 <Icon name="inbox" size={40} />
             </div>
-            <div style={{ fontWeight: 600, color: "var(--tx)" }}>{text}</div>
+            <div style={{ fontWeight: 600, color: "var(--tx)" }}>{title}</div>
             {hint && <div>{hint}</div>}
         </div>
     );
@@ -260,34 +260,41 @@ export function EmptyBox({ text, hint }) {
 // Popup window. Closes with the Escape key or a click on the dark area,
 // keeps keyboard focus inside while open and gives focus back when closed.
 export function Modal({ title, onClose, children }) {
-    const box = useRef(null);
+    const dialogRef = useRef(null);
 
     useEffect(function () {
-        const before = document.activeElement;
-        const first = box.current.querySelector("button, input, select");
-        if (first) first.focus();
+        const previouslyFocusedElement = document.activeElement;
+        const firstFocusable = dialogRef.current.querySelector("button, input, select");
+        if (firstFocusable) firstFocusable.focus();
 
-        function onKey(e) {
-            if (e.key === "Escape") onClose();
-            if (e.key === "Tab") {
-                const items = box.current.querySelectorAll("button, input, select, a[href]");
-                if (items.length === 0) return;
-                const a = items[0];
-                const z = items[items.length - 1];
-                if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
-                else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+        function handleKeyDown(event) {
+            if (event.key === "Escape") onClose();
+
+            // Keep Tab / Shift+Tab inside the popup
+            if (event.key === "Tab") {
+                const focusableItems = dialogRef.current.querySelectorAll("button, input, select, a[href]");
+                if (focusableItems.length === 0) return;
+                const firstItem = focusableItems[0];
+                const lastItem = focusableItems[focusableItems.length - 1];
+                if (event.shiftKey && document.activeElement === firstItem) {
+                    event.preventDefault();
+                    lastItem.focus();
+                } else if (!event.shiftKey && document.activeElement === lastItem) {
+                    event.preventDefault();
+                    firstItem.focus();
+                }
             }
         }
-        document.addEventListener("keydown", onKey);
+        document.addEventListener("keydown", handleKeyDown);
         return function () {
-            document.removeEventListener("keydown", onKey);
-            if (before && before.focus) before.focus();
+            document.removeEventListener("keydown", handleKeyDown);
+            if (previouslyFocusedElement && previouslyFocusedElement.focus) previouslyFocusedElement.focus();
         };
     }, [onClose]);
 
     return (
-        <div className="mod" onClick={onClose}>
-            <div className="card" role="dialog" aria-modal="true" aria-label={title} ref={box} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-overlay" onClick={onClose}>
+            <div className="card modal-dialog" role="dialog" aria-modal="true" aria-label={title} ref={dialogRef} onClick={(event) => event.stopPropagation()}>
                 {children}
             </div>
         </div>

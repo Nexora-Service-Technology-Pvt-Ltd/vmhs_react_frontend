@@ -1,12 +1,15 @@
 import { memo, useState, useMemo, useDeferredValue } from "react";
-import { STUDENTS, STUDENT_BY_ID, CLASSES, STATUS_LIST, getStatus, daysAgo, weekdayName, isSunday, prettyDate, getInitials, isPresent } from "../data/students";
-import { StatusTag, EmptyBox, Icon, Avatar, STATUS_COLORS } from "../components/ui";
+import {
+    DEMO_STUDENTS, STUDENTS_BY_ID, CLASS_SECTIONS, ATTENDANCE_STATUSES,
+    getAttendanceStatus, getDateDaysAgo, getWeekdayName, isSunday, formatReadableDate, getInitials, countsAsPresent,
+} from "../data/students";
+import { StatusTag, EmptyState, Icon, Avatar, STATUS_COLORS } from "../components/ui";
 
 // One student in the left list. memo() keeps the other 17 buttons still when you click one.
-const StudentButton = memo(function StudentButton({ student, active, onPick }) {
+const StudentListItem = memo(function StudentListItem({ student, isSelected, onSelect }) {
     return (
-        <button className={active ? "nv on" : "nv"} aria-current={active ? "true" : undefined} onClick={() => onPick(student.id)}>
-            <Avatar text={getInitials(student.name)} size="sm" />
+        <button className={isSelected ? "nav-item is-active" : "nav-item"} aria-current={isSelected ? "true" : undefined} onClick={() => onSelect(student.id)}>
+            <Avatar initials={getInitials(student.name)} size="small" />
             <span style={{ textAlign: "left" }}>
                 {student.name}
                 <div style={{ fontSize: 11, opacity: 0.8 }}>{student.cls} · {student.id}</div>
@@ -17,97 +20,100 @@ const StudentButton = memo(function StudentButton({ student, active, onPick }) {
 
 // Student wise attendance: pick a student on the left, see the record on the right.
 function StudentAttendance({ attendance }) {
-    const [search, setSearch] = useState("");
-    const [classFilter, setClassFilter] = useState("");
-    const [selectedId, setSelectedId] = useState(STUDENTS[0].id);
-    const [days, setDays] = useState(30);
+    const [searchText, setSearchText] = useState("");
+    const [classSectionFilter, setClassSectionFilter] = useState("");
+    const [selectedStudentId, setSelectedStudentId] = useState(DEMO_STUDENTS[0].id);
+    const [periodDays, setPeriodDays] = useState(30);
     const [statusFilter, setStatusFilter] = useState("");
 
     // Typing stays instant; the list catches up a moment later
-    const deferredSearch = useDeferredValue(search);
+    const deferredSearchText = useDeferredValue(searchText);
 
     // Students shown in the left list
-    const studentList = useMemo(function () {
-        const q = deferredSearch.trim().toLowerCase();
-        return STUDENTS.filter(function (s) {
-            const classOk = classFilter === "" || s.cls === classFilter;
-            const searchOk = q === "" || (s.name + " " + s.id).toLowerCase().includes(q);
-            return classOk && searchOk;
+    const filteredStudents = useMemo(function () {
+        const searchWords = deferredSearchText.trim().toLowerCase();
+        return DEMO_STUDENTS.filter(function (student) {
+            const matchesClassSection = classSectionFilter === "" || student.cls === classSectionFilter;
+            const matchesSearch = searchWords === "" || (student.name + " " + student.id).toLowerCase().includes(searchWords);
+            return matchesClassSection && matchesSearch;
         });
-    }, [deferredSearch, classFilter]);
+    }, [deferredSearchText, classSectionFilter]);
 
-    const student = STUDENT_BY_ID[selectedId];
+    const selectedStudent = STUDENTS_BY_ID[selectedStudentId];
 
-    // Attendance rows for the last "days" days (Sundays are skipped)
-    const rows = useMemo(function () {
-        const list = [];
-        for (let i = 0; i < days; i++) {
-            const date = daysAgo(i);
+    // Attendance rows for the last "periodDays" days (Sundays are skipped)
+    const attendanceRows = useMemo(function () {
+        const rowList = [];
+        for (let daysBack = 0; daysBack < periodDays; daysBack++) {
+            const date = getDateDaysAgo(daysBack);
             if (isSunday(date)) continue;
 
-            const status = getStatus(attendance, date, student);
+            const status = getAttendanceStatus(attendance, date, selectedStudent);
             let checkIn = "—";
             if (status === "Present") checkIn = "07:52";
             if (status === "Late") checkIn = "08:42";
 
-            list.push({ date: date, day: weekdayName(date, "long"), status: status, checkIn: checkIn });
+            rowList.push({ date: date, day: getWeekdayName(date, "long"), status: status, checkIn: checkIn });
         }
-        return list;
-    }, [attendance, student, days]);
+        return rowList;
+    }, [attendance, selectedStudent, periodDays]);
 
     // Count each status and the attendance rate
-    const { counts, percent } = useMemo(function () {
-        const c = {};
-        for (const status of STATUS_LIST) c[status] = 0;
-        let came = 0;
-        for (const row of rows) {
-            c[row.status]++;
-            if (isPresent(row.status)) came++;
+    const { statusCounts, attendancePercent } = useMemo(function () {
+        const counts = {};
+        for (const status of ATTENDANCE_STATUSES) counts[status] = 0;
+        let cameToSchoolDays = 0;
+        for (const row of attendanceRows) {
+            counts[row.status]++;
+            if (countsAsPresent(row.status)) cameToSchoolDays++;
         }
-        return { counts: c, percent: rows.length ? Math.round((came / rows.length) * 100) : 0 };
-    }, [rows]);
+        return {
+            statusCounts: counts,
+            attendancePercent: attendanceRows.length ? Math.round((cameToSchoolDays / attendanceRows.length) * 100) : 0,
+        };
+    }, [attendanceRows]);
 
     // Rows after applying the status filter
-    const shownRows = useMemo(() => rows.filter((row) => statusFilter === "" || row.status === statusFilter), [rows, statusFilter]);
+    const filteredRows = useMemo(() => attendanceRows.filter((row) => statusFilter === "" || row.status === statusFilter), [attendanceRows, statusFilter]);
 
     return (
-        <div className="split">
+        <div className="split-layout">
             {/* ----- Left: list of students ----- */}
             <div className="card">
                 <h3 style={{ marginBottom: 12 }}>Students</h3>
 
-                <div className="fx" style={{ marginBottom: 8 }}>
-                    <span className="lead"><Icon name="search" /></span>
-                    <input placeholder="Search name or ID" aria-label="Search students" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <div className="input-with-icon" style={{ marginBottom: 8 }}>
+                    <span className="input-icon-leading"><Icon name="search" /></span>
+                    <input placeholder="Search name or ID" aria-label="Search students" value={searchText} onChange={(event) => setSearchText(event.target.value)} />
                 </div>
 
-                <select style={{ marginBottom: 10 }} aria-label="Class" value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
+                <select style={{ marginBottom: 10 }} aria-label="Class" value={classSectionFilter} onChange={(event) => setClassSectionFilter(event.target.value)}>
                     <option value="">All classes &amp; sections</option>
-                    {CLASSES.map((c) => (
-                        <option key={c} value={c}>Class {c[0]} – Section {c[1]}</option>
+                    {CLASS_SECTIONS.map((classSection) => (
+                        <option key={classSection} value={classSection}>Class {classSection[0]} – Section {classSection[1]}</option>
                     ))}
                 </select>
 
                 <div style={{ maxHeight: 460, overflowY: "auto" }}>
-                    {studentList.length === 0 && <EmptyBox text="No students found" hint="Try a different name or class." />}
-                    {studentList.map((s) => (
-                        <StudentButton key={s.id} student={s} active={s.id === selectedId} onPick={setSelectedId} />
+                    {filteredStudents.length === 0 && <EmptyState title="No students found" hint="Try a different name or class." />}
+                    {filteredStudents.map((student) => (
+                        <StudentListItem key={student.id} student={student} isSelected={student.id === selectedStudentId} onSelect={setSelectedStudentId} />
                     ))}
                 </div>
             </div>
 
             {/* ----- Right: record of the selected student ----- */}
-            <div className="stack">
+            <div className="content-stack">
                 {/* Profile */}
                 <div className="card">
-                    <div className="row">
-                        <Avatar text={getInitials(student.name)} size="lg" />
-                        <div className="sp" style={{ minWidth: 200 }}>
-                            <h2>{student.name}</h2>
-                            <div className="mu">{student.id} · Class {student.cls[0]} – Section {student.cls[1]} · Roll {student.roll}</div>
-                            <div className="mu">Parent: {student.parent} · {student.phone}</div>
+                    <div className="flex-row">
+                        <Avatar initials={getInitials(selectedStudent.name)} size="large" />
+                        <div className="flex-grow" style={{ minWidth: 200 }}>
+                            <h2>{selectedStudent.name}</h2>
+                            <div className="text-muted">{selectedStudent.id} · Class {selectedStudent.cls[0]} – Section {selectedStudent.cls[1]} · Roll {selectedStudent.roll}</div>
+                            <div className="text-muted">Parent: {selectedStudent.parent} · {selectedStudent.phone}</div>
                         </div>
-                        <select className="w-m" aria-label="Period" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+                        <select className="width-medium" aria-label="Period" value={periodDays} onChange={(event) => setPeriodDays(Number(event.target.value))}>
                             <option value={30}>Last 30 days</option>
                             <option value={60}>Last 60 days</option>
                             <option value={90}>Last 90 days</option>
@@ -117,18 +123,18 @@ function StudentAttendance({ attendance }) {
 
                 {/* Summary numbers */}
                 <div className="card">
-                    <div className="row" style={{ gap: 24 }}>
+                    <div className="flex-row" style={{ gap: 24 }}>
                         <div style={{ textAlign: "center", minWidth: 120 }}>
-                            <div className="stat" style={{ fontSize: 40 }}>{percent}%</div>
-                            <div className="mu">Attendance rate</div>
+                            <div className="stat-value" style={{ fontSize: 40 }}>{attendancePercent}%</div>
+                            <div className="text-muted">Attendance rate</div>
                         </div>
-                        <div className="g2" style={{ flex: 1 }}>
-                            {STATUS_LIST.map(function (status) {
+                        <div className="two-column-grid" style={{ flex: 1 }}>
+                            {ATTENDANCE_STATUSES.map(function (status) {
                                 return (
-                                    <div key={status} className="row" style={{ flexWrap: "nowrap" }}>
-                                        <span className="dot" style={{ background: STATUS_COLORS[status], margin: 0 }} />
-                                        <span className="sp">{status}</span>
-                                        <b style={{ fontSize: 20 }}>{counts[status]}</b>
+                                    <div key={status} className="flex-row" style={{ flexWrap: "nowrap" }}>
+                                        <span className="legend-dot" style={{ background: STATUS_COLORS[status], margin: 0 }} />
+                                        <span className="flex-grow">{status}</span>
+                                        <b style={{ fontSize: 20 }}>{statusCounts[status]}</b>
                                     </div>
                                 );
                             })}
@@ -137,38 +143,38 @@ function StudentAttendance({ attendance }) {
 
                     {/* One small coloured box per day (oldest first) */}
                     <h3 style={{ margin: "18px 0 10px" }}>Daily pattern</h3>
-                    <div className="days">
-                        {[...rows].reverse().map(function (row) {
-                            return <i key={row.date} title={prettyDate(row.date) + " · " + row.status} style={{ background: STATUS_COLORS[row.status] }} />;
+                    <div className="daily-pattern">
+                        {[...attendanceRows].reverse().map(function (row) {
+                            return <i key={row.date} className="daily-pattern-box" title={formatReadableDate(row.date) + " · " + row.status} style={{ background: STATUS_COLORS[row.status] }} />;
                         })}
                     </div>
                 </div>
 
                 {/* History table */}
                 <div className="card">
-                    <div className="head" style={{ marginBottom: 8 }}>
-                        <h3 className="sp">Attendance history</h3>
-                        <select className="w-m" aria-label="Status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                    <div className="section-header" style={{ marginBottom: 8 }}>
+                        <h3 className="flex-grow">Attendance history</h3>
+                        <select className="width-medium" aria-label="Status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
                             <option value="">All status</option>
-                            {STATUS_LIST.map((s) => <option key={s}>{s}</option>)}
+                            {ATTENDANCE_STATUSES.map((status) => <option key={status}>{status}</option>)}
                         </select>
                     </div>
 
-                    {shownRows.length === 0 && <EmptyBox text="No records match this filter" hint="Choose “All status” to see every day." />}
-                    {shownRows.length > 0 && (
-                        <div className="tw scroll-y">
-                            <table>
+                    {filteredRows.length === 0 && <EmptyState title="No records match this filter" hint="Choose “All status” to see every day." />}
+                    {filteredRows.length > 0 && (
+                        <div className="table-wrapper scroll-vertical">
+                            <table className="table-cards-mobile">
                                 <thead>
                                     <tr><th>Date</th><th>Day</th><th>Check-in</th><th>Status</th></tr>
                                 </thead>
                                 <tbody>
-                                    {shownRows.map(function (row) {
+                                    {filteredRows.map(function (row) {
                                         return (
                                             <tr key={row.date}>
-                                                <td>{row.date}</td>
-                                                <td>{row.day}</td>
-                                                <td>{row.checkIn}</td>
-                                                <td><StatusTag status={row.status} /></td>
+                                                <td data-label="Date">{row.date}</td>
+                                                <td data-label="Day">{row.day}</td>
+                                                <td data-label="Check-in">{row.checkIn}</td>
+                                                <td data-label="Status"><StatusTag status={row.status} /></td>
                                             </tr>
                                         );
                                     })}

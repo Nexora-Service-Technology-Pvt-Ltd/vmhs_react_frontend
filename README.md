@@ -7,3 +7,4 @@
 Login: admin / 1234
 
 See CHANGES.md for everything that was fixed and improved.
+See NAMING.md for the naming rules, folder map and old -> new name tables.
