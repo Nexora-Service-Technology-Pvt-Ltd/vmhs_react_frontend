@@ -1358,3 +1358,24 @@ body {
     flex-basis: 100%;
   }
 }
+
+/* Long page titles stay on one line instead of wrapping on small phones */
+.top-bar .flex-grow {
+  min-width: 0;
+}
+.top-bar h1 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 340px) {
+  .top-bar {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .top-bar .icon-button {
+    width: 34px;
+    height: 34px;
+  }
+}
