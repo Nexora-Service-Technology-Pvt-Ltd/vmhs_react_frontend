@@ -5,6 +5,8 @@ import { Icon, Modal } from "./components/ui";
 import logo from "./assets/logo.webp";
 import Login from "./pages/Login";
 import { DEFAULT_CLASS_MASTER } from "./data/classMaster";
+import { DEFAULT_CRON_JOBS } from "./data/cronJobs";
+import { useCronScheduler } from "./hooks/useCronScheduler";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
@@ -21,6 +23,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 const ClassMaster = lazy(() => import("./pages/ClassMaster"));
 const AddStudent = lazy(() => import("./pages/AddStudent"));
 const PhotoUploadPage = lazy(() => import("./pages/PhotoUploadPage"));
+const CronJobs = lazy(() => import("./pages/CronJobs"));
 
 // Left side menu. Add a new line here to add a new page.
 // "page" is the id used by navigateToPage() and by the page switch inside App().
@@ -33,6 +36,7 @@ const MENU_ITEMS = [
     { page: "classMaster", icon: "book", label: "Class Master" },
     { page: "leaveRequests", icon: "document", label: "Leave Approvals" },
     { page: "notifications", icon: "bell", label: "Notifications" },
+    { page: "cronJobs", icon: "clock", label: "Cron Jobs" },
     { page: "upload", icon: "upload", label: "Upload" },
     { page: "settings", icon: "sliders", label: "Settings" },
 ];
@@ -75,6 +79,8 @@ export default function App() {
     const [leaveRequests, setLeaveRequests] = useState(() => loadFromStorage("leaves", DEMO_LEAVE_REQUESTS));
     const [classMaster, setClassMaster] = useState(() => loadFromStorage("classMaster", DEFAULT_CLASS_MASTER)); // classes + linked sections
     const [addedStudents, setAddedStudents] = useState(() => loadFromStorage("newStudents", [])); // students added from the form
+    const [cronJobs, setCronJobs] = useState(() => loadFromStorage("cronJobs", DEFAULT_CRON_JOBS)); // scheduled jobs (Start / End)
+    const [cronLogs, setCronLogs] = useState(() => loadFromStorage("cronLogs", [])); // recent runs
     const toastTimer = useRef(null);
 
     // ----- Save data in the browser whenever it changes -----
@@ -103,6 +109,14 @@ export default function App() {
         saveToStorage("newStudents", addedStudents);
     }, [addedStudents]);
 
+    useEffect(function () {
+        saveToStorage("cronJobs", cronJobs);
+    }, [cronJobs]);
+
+    useEffect(function () {
+        saveToStorage("cronLogs", cronLogs);
+    }, [cronLogs]);
+
     // Close the mobile menu with the Escape key
     useEffect(function () {
         if (!isMenuOpen) return;
@@ -130,6 +144,10 @@ export default function App() {
     }, []);
 
     useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+    // Cron scheduler: runs in App so jobs keep running while you open other pages.
+    const handleCronRun = useCallback((job) => showToast("Cron job ran: " + job.name), [showToast]);
+    const cronControls = useCronScheduler(cronJobs, setCronJobs, setCronLogs, handleCronRun);
 
     // Save a new student. Photos make the data large, so check that the browser can really store it.
     // Returns true when saved, false when the browser storage is full.
@@ -187,6 +205,9 @@ export default function App() {
         pageContent = <LeaveRequests leaveRequests={leaveRequests} setLeaveRequests={setLeaveRequests} showToast={showToast} />;
     } else if (page === "notifications") {
         pageContent = <Notifications leaveRequests={leaveRequests} attendance={attendance} />;
+    }
+    else if (page === "cronJobs") {
+        pageContent = <CronJobs jobs={cronJobs} setJobs={setCronJobs} logs={cronLogs} setLogs={setCronLogs} controls={cronControls} showToast={showToast} />;
     }
     else if (page === "upload") {
         pageContent = <PhotoUploadPage studentId={101} />

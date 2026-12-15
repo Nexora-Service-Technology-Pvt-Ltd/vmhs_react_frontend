@@ -32,3 +32,9 @@
 - Mobile menu with backdrop, Escape to close; modals trap focus and close with Escape.
 - Better empty states, clearer button/error wording, accessible labels, visible keyboard focus, reduced-motion support.
 - Login page kept exactly as the original design.
+
+## Cron Jobs menu
+- New **Cron Jobs** menu item/page (`src/pages/CronJobs.jsx`, `src/styles/cron.css`).
+- Each job has **Start** and **End** buttons, plus **Start all / End all**, add (presets or custom 5-field cron) and delete.
+- Scheduler (`src/hooks/useCronScheduler.js`, `src/utils/cron.js`) lives in App, so jobs keep running while other pages are open. State is saved in localStorage; a run missed while the tab was closed is skipped, not replayed.
+- Jobs currently run in the browser and show a toast + "Recent runs" entry. To run real work, put your API call in `handleCronRun` in App.jsx.

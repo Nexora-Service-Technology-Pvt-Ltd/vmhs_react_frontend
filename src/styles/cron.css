@@ -1,0 +1,216 @@
+/* Cron Jobs page. Colours come only from the theme variables in index.css, so light and dark both work. */
+.cron-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cron-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+.cron-job {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  border-left: 4px solid var(--bd);
+  transition: border-color 0.2s;
+}
+.cron-job[data-running="true"] {
+  border-left-color: var(--g);
+}
+.cron-job__head {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.cron-job__title {
+  min-width: 0;
+}
+.cron-job__title h3 {
+  overflow-wrap: anywhere;
+  margin-bottom: 2px;
+}
+.cron-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface-2);
+  color: var(--mu);
+}
+.cron-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mu);
+}
+.cron-status[data-running="true"] {
+  color: var(--g);
+  background: color-mix(in srgb, var(--g) 14%, transparent);
+}
+.cron-status[data-running="true"] i {
+  background: var(--g);
+  animation: cron-pulse 1.6s ease-in-out infinite;
+}
+@keyframes cron-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+.cron-job__schedule {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cron-job code,
+.cron-form code {
+  background: var(--surface-2);
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 2px 8px;
+  font-size: 13px;
+  color: var(--tx);
+}
+.cron-job__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+}
+.cron-job__stats dt {
+  font-size: 11px;
+  color: var(--mu);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cron-job__stats dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.cron-job__actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.cron-job__actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.cron-form {
+  display: grid;
+  gap: 14px;
+}
+.cron-form__hint {
+  min-height: 20px;
+}
+.cron-form input[aria-invalid="true"] {
+  border-color: var(--r);
+}
+.cron-toolbar .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cron-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.cron-log li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 1px solid var(--bd);
+}
+.cron-log__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.cron-log__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--g);
+  flex: none;
+}
+
+@media (max-width: 800px) {
+  .cron-toolbar {
+    width: 100%;
+  }
+  .cron-toolbar .btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cron-status[data-running="true"] i {
+    animation: none;
+  }
+}
+
+/* ---------- Very small phones ---------- */
+.cron-toolbar .btn,
+.cron-job__actions .btn {
+  white-space: nowrap;
+}
+.cron-job__head {
+  flex-wrap: wrap;
+}
+.cron-job__title {
+  flex: 1 1 140px;
+}
+@media (max-width: 440px) {
+  /* Start all + End all side by side, New job full width below */
+  .cron-toolbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .cron-toolbar .btn:last-child {
+    grid-column: 1 / -1;
+  }
+  .cron-job__head {
+    flex-direction: column-reverse; /* status pill on top, title below */
+    align-items: flex-start;
+  }
+  .cron-job__title {
+    flex: none; /* in a column, the 140px basis would become a tall empty gap */
+  }
+  /* stats become a tidy list: label left, value right */
+  .cron-job__stats {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .cron-job__stats > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: baseline;
+  }
+  .cron-job__stats dd {
+    margin: 0;
+    text-align: right;
+  }
+  .cron-job__actions .btn {
+    padding-inline: 10px;
+  }
+}

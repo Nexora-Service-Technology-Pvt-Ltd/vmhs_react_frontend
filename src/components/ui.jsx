@@ -145,6 +145,14 @@ const ICON_PATHS = {
             <circle cx="12" cy="10" r="3" />
         </>
     ),
+    clock: (
+        <>
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 6v6l4 2" />
+        </>
+    ),
+    play: <path d="M6 4l14 8-14 8z" />,
+    stop: <rect x="6" y="6" width="12" height="12" rx="2" />,
     heart: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />,
 };
 
